@@ -1,4 +1,4 @@
-# Star Courier: Mech Delivery
+# Starlane Sweeper
 
 Entry for the make.fun bounty
 [Make the best flight game](https://make.fun/c/best-flight-game-20261219-1200).
@@ -7,32 +7,33 @@ Entry for the make.fun bounty
 ![rank](https://make.fun/badge/best-flight-game-20261219-1200/senfreg/star-courier/rank.svg)
 ![reward](https://make.fun/badge/best-flight-game-20261219-1200/senfreg/star-courier/reward.svg)
 
-One concept throughout: mech delivery. From a chase camera behind and
-above the KESTREL-9 courier mech, fly parcels through glowing target
-rings across three sky lanes, each a different job — asteroid belt
-(thread the rocks, pay x3), station ring (timed express), atmosphere
-(low precision gates over the city). 3 sky lanes, 36 parcels, 36 delivery
-rings, 4 missions.
+One concept throughout: starlane cleanup. From a chase camera behind and
+above the original KESTREL-9 sweeper ship, clear rocks and space junk
+from three starlanes, each a different job — asteroid belt (zap rocks
+up close, pay x3), station ring (timed sweep), deep lane (tractor
+precision). 3 lanes, 48 debris, 12 asteroid fields, 4 missions.
+Everything streams far to near along the lane in true depth: planet
+with ring, nebula, unordered asteroids, scanner-bracketed junk.
 
-- **Complete flight game**: chase view over recognisable terrain (city
-  towers and street grid, cloud layer, station ring, planet), the mech's
-  built back in frame — wing backpack, panel seams, parcel crate — with
-  lit instruments, a big target ring ahead, ALT / SPD / HDG always on HUD.
-- **Fun and depth**: throttle answers at once (speed streaks, FOV, flame),
-  banked turns, three different lane jobs, urgent parcels, fuel burn vs
-  depot detours and hull damage turning each sortie into decisions.
-- **Feel and polish**: smoothed chase camera that never fights the pilot,
-  readable delivery / miss / strike states, green LANDED pad vs red
-  CRASHED endings, procedural cockpit audio.
-- **Look and originality**: original mech, livery, names and art; terrain,
-  station ring and sky in one style.
+- **Complete flight game**: chase view, recognisable space terrain
+  (ringed planet, station lane gates, asteroid field), the built ship
+  in frame — wing panels, seams, collector pods — with lit enlarged
+  instruments, a big cleanup ring ahead, ALT / SPD / HDG always on HUD.
+- **Fun and depth**: throttle answers at once (engine glow, FOV, star
+  streaks), banked turns, three different lane jobs, fuel burn vs lane
+  hops and hull damage turning each sortie into decisions.
+- **Feel and polish**: smoothed chase camera that never fights the
+  pilot, readable cleared / strike states, green LANDED vs red CRASHED
+  endings, procedural cockpit audio.
+- **Look and originality**: original ship, livery, names and art;
+  planet, nebula and lane in one sci-fi style.
 - **Structure**: source split by single responsibility under `game/src/`
-  (flight model, world generation, terrain renderer, mech renderer, HUD,
+  (flight model, world generation, space renderer, ship renderer, HUD,
   screens, input, sound).
 
 Play offline: serve this directory statically and open `game/index.html`,
 or run `node serve.ts` and open http://localhost:8080. Controls: arrows /
-WASD steer and climb, SHIFT throttle up, CTRL throttle down, SPACE boost,
-mouse steers too, ENTER confirms.
+WASD steer and climb, SHIFT throttle up, CTRL throttle down, SPACE
+zap/tractor, Q/E or 1/2/3 change lane, mouse steers too, ENTER confirms.
 
 MIT licensed. No network requests; no libraries.
