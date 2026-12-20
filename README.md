@@ -8,14 +8,16 @@ Entry for the make.fun bounty
 ![reward](https://make.fun/badge/best-flight-game-20261219-1200/senfreg/star-courier/reward.svg)
 
 One concept throughout: starlane cleanup. From a chase camera behind and
-above the original KESTREL-9 sweeper ship, clear rocks and space junk
+above the original KESTREL-9 sweeper ship — or from the pilot's own
+cockpit seat, canopy pillars, lit dashboard MFDs, stick and throttle in
+frame (press C to toggle) — clear rocks and space junk
 from three starlanes, each a different job — asteroid belt (zap rocks
 up close, pay x3), station ring (timed sweep), deep lane (tractor
 precision). 3 lanes, 48 debris, 12 asteroid fields, 4 missions.
 Everything streams far to near along the lane in true depth: planet
 with ring, nebula, unordered asteroids, scanner-bracketed junk.
 
-- **Complete flight game**: chase view, recognisable space terrain
+- **Complete flight game**: chase and cockpit views, recognisable space terrain
   (ringed planet, station lane gates, asteroid field), the built ship
   in frame — wing panels, seams, collector pods — with lit enlarged
   instruments, a big cleanup ring ahead, ALT / SPD / HDG always on HUD.
@@ -34,6 +36,7 @@ with ring, nebula, unordered asteroids, scanner-bracketed junk.
 Play offline: serve this directory statically and open `game/index.html`,
 or run `node serve.ts` and open http://localhost:8080. Controls: arrows /
 WASD steer and climb, SHIFT throttle up, CTRL throttle down, SPACE
-zap/tractor, Q/E or 1/2/3 change lane, mouse steers too, ENTER confirms.
+zap/tractor, Q/E or 1/2/3 change lane, C cockpit/chase view, mouse
+steers too, ENTER confirms.
 
 MIT licensed. No network requests; no libraries.
