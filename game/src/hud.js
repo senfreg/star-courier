@@ -1,157 +1,58 @@
-// Cockpit HUD: ALT / SPD / HDG always on screen in thumbnail-readable type,
-// a lit instrument frame around the view (needles move with the flight),
-// fuel/hull decision bars, lane task, and the bottom console strip.
-import { LANES, TOTALS, WORLD } from "./config.js";
-import { altitudeOf } from "./flight-model.js";
+// HUD: ALT / SPD / HDG giant and always on, enlarged lit gauges with
+// live needles (FUEL / HULL / THR / SCAN), mission panel, cockpit frame.
+import { LANES } from "./config.js";
+import { glowText } from "./space-renderer.js";
 
-const W = WORLD.width, H = WORLD.height;
-const FONT = "system-ui, sans-serif";
-
-// Instrument frame: canopy struts + side gauges with live needles, so the
-// cockpit reads "lit" in every screenshot, not as a static sticker.
-export function drawCockpitFrame(ctx, f, t) {
-  ctx.save();
-  ctx.strokeStyle = "rgba(10,34,54,.85)"; ctx.lineWidth = 15;
-  ctx.beginPath(); ctx.moveTo(-6, H - 90); ctx.lineTo(120, 300); ctx.lineTo(210, -6); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W + 6, H - 90); ctx.lineTo(W - 120, 300); ctx.lineTo(W - 210, -6); ctx.stroke();
-  ctx.strokeStyle = "rgba(92,225,255,.55)"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(14, H - 96); ctx.lineTo(132, 302); ctx.lineTo(220, 0); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W - 14, H - 96); ctx.lineTo(W - 132, 302); ctx.lineTo(W - 220, 0); ctx.stroke();
-  // Side gauges: throttle left, vertical speed right — needles are live.
-  const gauges = [
-    [88, 430, "THR", f.throttle, "#ff8c3b"],
-    [W - 88, 430, "V/S", 0.5 + f.pitchVis * 1.1, "#5ce1ff"],
-  ];
-  for (const [cx, cy, label, frac, col] of gauges) {
-    ctx.fillStyle = "rgba(6,18,38,.85)";
-    ctx.beginPath(); ctx.arc(cx, cy, 44, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.shadowColor = col; ctx.shadowBlur = 12;
-    ctx.beginPath(); ctx.arc(cx, cy, 44, 2.35, 2.35 + Math.max(0, Math.min(1, frac)) * 4.2); ctx.stroke();
-    ctx.shadowBlur = 0;
-    for (let i = 0; i <= 4; i++) {
-      const a = 2.35 + i * 1.05;
-      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34);
-      ctx.lineTo(cx + Math.cos(a) * 41, cy + Math.sin(a) * 41); ctx.stroke();
-    }
-    const a = 2.35 + Math.max(0, Math.min(1, frac)) * 4.2;
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32); ctx.stroke();
-    ctx.fillStyle = "#ffffff"; ctx.font = `800 16px ${FONT}`; ctx.textAlign = "center";
-    ctx.fillText(label, cx, cy + 62);
-  }
-  ctx.restore();
+function gauge(x, cx, cy, r, label, val, frac, color) {
+  x.save();
+  x.fillStyle = "rgba(4,18,38,.82)";
+  x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  x.strokeStyle = color; x.lineWidth = 5;
+  x.shadowColor = color; x.shadowBlur = 14; x.stroke();
+  x.lineWidth = 7;
+  x.beginPath(); x.arc(cx, cy, r - 12, 2.35, 2.35 + frac * 4.7); x.stroke();
+  const a = 2.35 + frac * 4.7;
+  x.beginPath(); x.moveTo(cx, cy);
+  x.lineTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14)); x.stroke();
+  x.shadowBlur = 0; x.fillStyle = "#dff6ff"; x.textAlign = "center";
+  x.font = "900 19px Arial"; x.fillText(label, cx, cy + r - 16);
+  x.font = "900 26px Arial"; x.fillText(val, cx, cy + 2);
+  x.restore();
 }
-
-function panel(ctx, x, y, w, h) {
-  ctx.fillStyle = "rgba(6,18,38,.72)";
-  ctx.strokeStyle = "rgba(92,225,255,.65)"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill(); ctx.stroke();
-}
-
-function bar(ctx, x, y, w, frac, col, label) {
-  ctx.fillStyle = "rgba(255,255,255,.16)";
-  ctx.beginPath(); ctx.roundRect(x, y, w, 16, 8); ctx.fill();
-  ctx.fillStyle = frac < 0.25 ? "#ff5c7a" : col;
-  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
-  ctx.beginPath(); ctx.roundRect(x, y, Math.max(10, w * Math.max(0, Math.min(1, frac))), 16, 8); ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#ffffff"; ctx.font = `800 17px ${FONT}`; ctx.textAlign = "left";
-  ctx.fillText(label, x, y - 7);
-}
-
-export function drawHud(ctx, f, game) {
-  // ALT left, SPD right, heading tape centre — the three flight numbers.
-  panel(ctx, 24, 20, 232, 104);
-  ctx.fillStyle = "#5ce1ff"; ctx.font = `800 24px ${FONT}`; ctx.textAlign = "left";
-  ctx.fillText("ALT", 44, 56);
-  ctx.fillStyle = "#ffffff"; ctx.font = `900 54px ${FONT}`;
-  ctx.fillText(`${altitudeOf(f)}`, 44, 112);
-  ctx.font = `700 20px ${FONT}`; ctx.fillStyle = "#9fd8ff";
-  ctx.fillText("m", 196, 112);
-
-  panel(ctx, W - 256, 20, 232, 104);
-  ctx.fillStyle = "#ffd75c"; ctx.font = `800 24px ${FONT}`; ctx.textAlign = "left";
-  ctx.fillText("SPD", W - 236, 56);
-  ctx.fillStyle = "#ffffff"; ctx.font = `900 54px ${FONT}`;
-  ctx.fillText(`${Math.round(f.speed * 1.94)}`, W - 236, 112);
-  ctx.font = `700 20px ${FONT}`; ctx.fillStyle = "#ffe9b0";
-  ctx.fillText("kt", W - 88, 112);
-
-  panel(ctx, W / 2 - 190, 20, 380, 104);
-  ctx.fillStyle = "#7dff9a"; ctx.font = `800 24px ${FONT}`; ctx.textAlign = "center";
-  ctx.fillText(`HDG ${String(Math.round(f.heading)).padStart(3, "0")}°`, W / 2, 56);
-  for (let d = -60; d <= 60; d += 15) {
-    const x = W / 2 + d * 2.6 - ((f.heading % 15) * 2.6);
-    const label = ((Math.round(f.heading / 15) * 15 + d) % 360 + 360) % 360;
-    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, 72); ctx.lineTo(x, d % 45 === 0 ? 92 : 84); ctx.stroke();
-    if (d % 45 === 0) {
-      ctx.fillStyle = "#ffffff"; ctx.font = `800 19px ${FONT}`;
-      ctx.fillText(label === 0 ? "N" : label === 90 ? "E" : label === 180 ? "S" : label === 270 ? "W" : `${label}`, x, 114);
-    }
-  }
-  ctx.fillStyle = "#ffd75c";
-  ctx.beginPath(); ctx.moveTo(W / 2 - 9, 64); ctx.lineTo(W / 2 + 9, 64); ctx.lineTo(W / 2, 78); ctx.closePath(); ctx.fill();
-
-  // Lane banner + that lane's distinct job, under the heading tape.
-  ctx.fillStyle = LANES[f.lane].tint; ctx.font = `900 30px ${FONT}`; ctx.textAlign = "center";
-  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 8;
-  ctx.fillText(`${LANES[f.lane].name} — ${LANES[f.lane].task}`, W / 2, 162);
-  ctx.shadowBlur = 0;
-
-  // Fuel / hull decision bars.
-  panel(ctx, 24, 150, 232, 118);
-  bar(ctx, 44, 196, 192, f.fuel / 100, "#7dff9a", `FUEL ${Math.max(0, Math.round(f.fuel))}%`);
-  bar(ctx, 44, 248, 192, f.hull / 100, "#5ce1ff", `HULL ${Math.max(0, Math.round(f.hull))}%`);
-
-  // Mission card right.
-  panel(ctx, W - 256, 150, 232, 118);
-  ctx.textAlign = "left"; ctx.fillStyle = "#ffd75c"; ctx.font = `900 25px ${FONT}`;
-  ctx.fillText(game.mission.name, W - 236, 188);
-  ctx.fillStyle = "#ffffff"; ctx.font = `800 30px ${FONT}`;
-  ctx.fillText(`PARCELS ${game.delivered}/${game.mission.parcels}`, W - 236, 228);
-  ctx.fillStyle = game.timeLeft < 15 ? "#ff5c7a" : "#9fd8ff"; ctx.font = `800 21px ${FONT}`;
-  ctx.fillText(`TIME ${Math.max(0, Math.ceil(game.timeLeft))}s · ${game.score} PTS`, W - 236, 260);
-
-  drawConsole(ctx, f, game);
-}
-
-export function drawConsole(ctx, f, game) {
-  // Bottom instrument console: giant title, real content numbers, lit dials.
-  const y = H - 96;
-  const g = ctx.createLinearGradient(0, y, 0, H);
-  g.addColorStop(0, "#10263f"); g.addColorStop(1, "#060f22");
-  ctx.fillStyle = g; ctx.fillRect(0, y, W, 96);
-  ctx.fillStyle = "#ff8c3b"; ctx.fillRect(0, y, W, 5);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffffff"; ctx.font = `900 46px ${FONT}`;
-  ctx.fillText("STAR COURIER", 30, y + 52);
-  ctx.fillStyle = "#ffd75c"; ctx.font = `800 25px ${FONT}`;
-  ctx.fillText(`${TOTALS.lanes} SKY LANES · ${TOTALS.parcels} PARCELS · ${TOTALS.rings} RINGS · ${TOTALS.missions} MISSIONS`, 30, y + 86);
-  // Throttle lever and dials, lit like flown instruments.
-  const dials = [
-    ["THR", f ? f.throttle : 0.55, "#ff8c3b"],
-    ["FUEL", f ? f.fuel / 100 : 1, "#7dff9a"],
-    ["HULL", f ? f.hull / 100 : 1, "#5ce1ff"],
-  ];
-  dials.forEach(([label, frac, col], i) => {
-    const cx = W - 330 + i * 112, cy = y + 42;
-    ctx.fillStyle = "#0d2136"; ctx.beginPath(); ctx.arc(cx, cy, 36, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.shadowColor = col; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(cx, cy, 36, 2.35, 2.35 + Math.max(0, Math.min(1, frac)) * 4.2); ctx.stroke();
-    ctx.shadowBlur = 0;
-    const a = 2.35 + Math.max(0, Math.min(1, frac)) * 4.2;
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 27, cy + Math.sin(a) * 27); ctx.stroke();
-    ctx.fillStyle = "#ffffff"; ctx.font = `800 16px ${FONT}`; ctx.textAlign = "center";
-    ctx.fillText(label, cx, cy + 50);
-  });
-  if (game && game.message) {
-    ctx.fillStyle = "#ffffff"; ctx.font = `900 34px ${FONT}`; ctx.textAlign = "center";
-    ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 10;
-    ctx.fillText(game.message, W / 2, y - 26);
-    ctx.shadowBlur = 0;
-  }
+export function drawHud(x, game) {
+  const f = game.flight, lane = LANES[f.lane];
+  // Cockpit frame edges.
+  x.strokeStyle = "rgba(90,200,255,.55)"; x.lineWidth = 18;
+  x.beginPath();
+  x.moveTo(0, 720); x.lineTo(150, 560);
+  x.moveTo(1280, 720); x.lineTo(1130, 560);
+  x.stroke();
+  // Title block, top-left, thumbnail-readable.
+  glowText(x, "STARLANE", 34, 62, 54, "#ffffff", "left");
+  glowText(x, "SWEEPER", 34, 118, 54, "#ffb020", "left");
+  x.fillStyle = "#bfe9ff"; x.font = "800 20px Arial"; x.textAlign = "left";
+  x.fillText("3 LANES · 48 DEBRIS · 12 ASTEROID FIELDS", 36, 150);
+  // Mission panel: lane job + cleanup progress + clock.
+  x.fillStyle = "rgba(3,16,36,.78)"; x.fillRect(884, 24, 372, 140);
+  x.strokeStyle = "#00d5ff"; x.lineWidth = 3; x.strokeRect(884, 24, 372, 140);
+  glowText(x, `LANE 0${f.lane + 1}  ${lane.task}`, 1070, 64, lane.task.length > 14 ? 25 : 30, "#7df9ff");
+  glowText(x, `CLEARED ${game.cleared}/${game.mission.debris}`, 1070, 112, 44, "#ffd166");
+  x.fillStyle = "#dff6ff"; x.font = "800 20px Arial"; x.textAlign = "center";
+  x.fillText(`ZAP ROCKS · TRACTOR JUNK · ${Math.max(0, Math.ceil(game.timeLeft))}s`, 1070, 148);
+  // Bottom giant HUD strip: the three hard readings, always live.
+  x.fillStyle = "rgba(2,10,26,.86)"; x.fillRect(0, 606, 1280, 114);
+  x.strokeStyle = "#00d5ff"; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(0, 606); x.lineTo(1280, 606); x.stroke();
+  glowText(x, `ALT ${Math.round(f.alt)}m`, 225, 682, 56, "#ffffff");
+  glowText(x, `SPD ${Math.round(f.spd)}kt`, 640, 682, 56, "#7df9ff");
+  glowText(x, `HDG ${String(Math.round(f.hdg)).padStart(3, "0")}°`, 1055, 682, 56, "#ffffff");
+  // Enlarged side gauges, needles move with the flight.
+  gauge(x, 108, 505, 84, "FUEL", Math.round(f.fuel) + "%", Math.max(0, f.fuel) / 100, "#00ff9d");
+  gauge(x, 1172, 505, 84, "HULL", Math.round(f.hull) + "%", Math.max(0, f.hull) / 100, "#ffb020");
+  gauge(x, 92, 350, 62, "THR", Math.round(f.spd / 8) + "%", f.spd / 820, "#00d5ff");
+  gauge(x, 1188, 350, 62, "SCAN", "LOCK", .82, "#ff7ad9");
+  if (game.message)
+    glowText(x, game.message, 400, 320, 30, "#ffd166");
+  if (f.fuel < 18 && game.screen === "fly")
+    glowText(x, "LOW FUEL — THROTTLE CAPPED", 640, 180, 28, "#ff5533");
 }

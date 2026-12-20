@@ -1,32 +1,32 @@
-// Keyboard and mouse flight controls: steer, pitch, throttle, boost.
-export function createInput(canvas) {
-  const keys = new Set();
-  const state = { steer: 0, pitch: 0, throttleUp: false, throttleDown: false, boost: false, confirm: false, mouseX: null, mouseY: null };
+// Input: keyboard + mouse steering, low latency, no smoothing lag.
+export function attachInput(game, onAction) {
+  const keys = game.keys;
   addEventListener("keydown", (e) => {
-    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) e.preventDefault();
-    keys.add(e.code);
-    if (e.code === "Enter" || e.code === "Space") state.confirm = true;
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === " ") { e.preventDefault(); onAction("beam"); }
+    if (e.key === "Enter") onAction("confirm");
+    if (["1", "2", "3"].includes(e.key)) onAction("lane" + e.key);
+    if (e.key.toLowerCase() === "q") onAction("lanePrev");
+    if (e.key.toLowerCase() === "e") onAction("laneNext");
   });
-  addEventListener("keyup", (e) => keys.delete(e.code));
-  canvas.addEventListener("pointermove", (e) => {
-    const r = canvas.getBoundingClientRect();
-    state.mouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
-    state.mouseY = ((e.clientY - r.top) / r.height) * 2 - 1;
+  addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+  addEventListener("pointermove", (e) => {
+    game.mouse.x = e.clientX / innerWidth * 1280;
+    game.mouse.y = e.clientY / innerHeight * 720;
+    game.mouse.active = true;
   });
-  canvas.addEventListener("pointerdown", () => { state.confirm = true; state.boost = true; });
-  addEventListener("pointerup", () => { state.boost = false; });
-  return {
-    state,
-    poll() {
-      state.steer = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
-      state.pitch = (keys.has("ArrowUp") || keys.has("KeyW") ? 1 : 0) - (keys.has("ArrowDown") || keys.has("KeyS") ? 1 : 0);
-      if (state.steer === 0 && state.mouseX !== null && Math.abs(state.mouseX) > 0.12) state.steer = state.mouseX;
-      if (state.pitch === 0 && state.mouseY !== null && Math.abs(state.mouseY) > 0.12) state.pitch = -state.mouseY;
-      state.throttleUp = keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("Equal");
-      state.throttleDown = keys.has("ControlLeft") || keys.has("Minus");
-      state.boost = state.boost || keys.has("Space");
-      const c = state.confirm; state.confirm = false;
-      return { ...state, confirm: c };
-    },
-  };
+  addEventListener("pointerdown", () => onAction("beam"));
+}
+export function steer(game) {
+  const k = game.keys, f = game.flight;
+  let turn = 0, climb = 0;
+  if (k.arrowleft || k.a) turn -= 1;
+  if (k.arrowright || k.d) turn += 1;
+  if (k.arrowup || k.w) climb -= 1;
+  if (k.arrowdown || k.s) climb += 1;
+  if (game.mouse.active && !turn && !climb) {
+    turn = Math.max(-1, Math.min(1, (game.mouse.x - f.x) / 220));
+    climb = Math.max(-1, Math.min(1, (game.mouse.y - f.y) / 220));
+  }
+  return { turn, climb, boost: !!k.shift, brake: !!k.control };
 }
