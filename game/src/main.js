@@ -8,6 +8,7 @@ import { createFlight, stepFlight, fireBeam, switchLane } from "./flight-model.j
 import { makeRng, spawnField } from "./world.js";
 import { drawBackdrop, drawLane, drawField, drawBeam, glowText } from "./space-renderer.js";
 import { drawShip } from "./ship-renderer.js";
+import { drawCockpit } from "./cockpit-renderer.js";
 import { drawHud } from "./hud.js";
 import { drawTitle, drawBriefing, drawResult } from "./screens.js";
 import { sfx } from "./sound.js";
@@ -22,7 +23,7 @@ const game = {
   flight: createFlight(1), field: null, rnd: makeRng(7),
   cleared: 0, score: 0, bestBonus: 0, timeLeft: 0,
   message: "", messageUntil: 0, failReason: "", won: false, endKind: "",
-  beam: 0, beamTarget: null, gatePhase: 0, t: 0,
+  beam: 0, beamTarget: null, gatePhase: 0, t: 0, view: "chase",
   keys: {}, mouse: { x: 640, y: 500, active: false },
   best: Number(localStorage.getItem("starlane-sweeper-best") || 0),
 };
@@ -53,6 +54,11 @@ function endSortie(won, reason = "", kind = "") {
   won ? sfx.landed() : sfx.crashed();
 }
 function onAction(action) {
+  if (action === "view") {
+    game.view = game.view === "cockpit" ? "chase" : "cockpit";
+    say(game.view === "cockpit" ? "COCKPIT VIEW — PILOT SEAT" : "CHASE VIEW");
+    return;
+  }
   if (action === "confirm" || action === "beam") {
     if (game.screen === "title") { startMission(0); return; }
     if (game.screen === "briefing") { game.screen = "fly"; return; }
@@ -109,7 +115,8 @@ function draw() {
   drawLane(x, game);
   drawField(x, game);
   drawBeam(x, game);
-  drawShip(x, game);
+  if (game.view === "cockpit") drawCockpit(x, game);
+  else drawShip(x, game);
   x.restore();
   drawHud(x, game);
   if (game.screen === "title") drawTitle(x, game);

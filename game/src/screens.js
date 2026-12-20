@@ -18,7 +18,7 @@ export function drawTitle(x, game) {
     "3 DEEP LANE — TRACTOR PRECISION, centre pulls",
   ];
   laneLines.forEach((line, i) => x.fillText(line, 640, 348 + i * 34));
-  glowText(x, "ENTER TO FLY · SPACE ZAP · Q/E CHANGE LANE", 640, 462, 26, "#ffd166");
+  glowText(x, "ENTER TO FLY · SPACE ZAP · Q/E LANE · C COCKPIT", 640, 462, 26, "#ffd166");
   if (game.best) glowText(x, `BEST ${game.best}`, 640, 512, 24, "#7df9ff");
 }
 export function drawBriefing(x, game) {
@@ -28,7 +28,7 @@ export function drawBriefing(x, game) {
   glowText(x, `CLEAR ${m.debris} DEBRIS · ${m.fields} FIELDS · ${m.seconds}s`, 640, 316, 32, "#00ff9d");
   x.fillStyle = "#dff6ff"; x.font = "800 24px Arial"; x.textAlign = "center";
   x.fillText(m.brief, 640, 362);
-  x.fillText("Arrows/WASD steer · SHIFT throttle · SPACE zap/tractor", 640, 400);
+  x.fillText("Arrows/WASD steer · SHIFT throttle · SPACE zap · C cockpit/chase", 640, 400);
   glowText(x, "ENTER TO LAUNCH", 640, 442, 28, "#ffd166");
 }
 export function drawResult(x, game) {

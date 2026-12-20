@@ -7,6 +7,13 @@ export function stageShot(game, shot, startMission, say) {
     startMission(0); game.screen = "title";
     pose(game, { lane: 1, spd: 612, bank: .1, fuel: 88, hull: 96 });
     game.cleared = 0;
+  } else if (shot === "cockpit") {
+    startMission(1); game.screen = "fly"; game.view = "cockpit";
+    pose(game, { lane: 0, spd: 688, bank: -.12, fuel: 68, hull: 86, x: 640 });
+    game.cleared = 7; game.score = 2140; game.timeLeft = 47;
+    game.beam = 12;
+    game.beamTarget = game.field.debris[0];
+    say("ROCK ZAPPED +450 x3", 999);
   } else if (shot === "belt") {
     startMission(1); game.screen = "fly";
     pose(game, { lane: 0, spd: 688, bank: -.16, fuel: 68, hull: 86, x: 560 });

@@ -8,6 +8,7 @@ export function attachInput(game, onAction) {
     if (["1", "2", "3"].includes(e.key)) onAction("lane" + e.key);
     if (e.key.toLowerCase() === "q") onAction("lanePrev");
     if (e.key.toLowerCase() === "e") onAction("laneNext");
+    if (["c", "v"].includes(e.key.toLowerCase())) onAction("view");
   });
   addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
   addEventListener("pointermove", (e) => {
